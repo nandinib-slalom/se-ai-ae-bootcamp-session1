@@ -49,9 +49,8 @@ jobs:
         id: check_unit_tests
         continue-on-error: true
         run: |
-          # Check for existing unit test files
-          if [ ! -f packages/backend/__tests__/app.test.js ] || [ ! -f packages/frontend/src/__tests__/App.test.js ]; then
-            echo "Unit test files not found! Expected app.test.js files in both backend and frontend"
+          if [ ! -f packages/frontend/src/__tests__/App.test.ts ] || ! find packages/backend/__tests__ -maxdepth 1 -type f -name "*.test.ts" -print -quit | grep -q .; then
+            echo "TypeScript unit test files not found in both backend and frontend"
             exit 1
           fi
 
@@ -59,12 +58,11 @@ jobs:
         id: check_integration_tests
         continue-on-error: true
         run: |
-          # Check for any .test.js or .test.ts files in integration directory
           if [ ! -d packages/backend/__tests__/integration ]; then
             echo "Integration tests directory not found"
             exit 1
           fi
-          if ! find packages/backend/__tests__/integration -name "*.test.js" -o -name "*.test.ts" | head -1 | grep -q .; then
+          if ! find packages/backend/__tests__/integration -type f -name "*.test.ts" -print -quit | grep -q .; then
             echo "No integration test files found"
             exit 1
           fi
@@ -73,8 +71,7 @@ jobs:
         id: check_e2e_tests
         continue-on-error: true
         run: |
-          # Check for any .spec.js or .spec.ts files anywhere in the project
-          if ! find . -name "*.spec.js" -o -name "*.spec.ts" | head -1 | grep -q .; then
+          if ! find tests/e2e -type f -name "*.spec.ts" -print -quit | grep -q .; then
             echo "No E2E test files found"
             exit 1
           fi
@@ -88,7 +85,7 @@ jobs:
       - name: Start servers for E2E tests
         run: |
           # Extract default backend port from source code
-          BACKEND_PORT=$(grep -oE '\|\|[[:space:]]*[0-9]+' packages/backend/src/index.js | grep -oE '[0-9]+' || echo "3030")
+          BACKEND_PORT=$(grep -oE '\|\|[[:space:]]*[0-9]+' packages/backend/src/index.ts | grep -oE '[0-9]+' || echo "3030")
           # Frontend uses React default or PORT env var
           FRONTEND_PORT="${PORT:-3000}"
           
@@ -112,15 +109,15 @@ jobs:
             step_number: 2-6
             passed: ${{ steps.check_unit_tests.outcome == 'success' && steps.check_integration_tests.outcome == 'success' && steps.check_e2e_tests.outcome == 'success' && steps.run_tests.outcome == 'success' }}
             results_table:
-              - description: "Unit test files should exist (app.test.js in backend and App.test.js in frontend)."
+              - description: "TypeScript unit tests should exist in backend and frontend."
                 passed: ${{ steps.check_unit_tests.outcome == 'success' }}
-                error_message: "Unit test files not found. Expected app.test.js in packages/backend/__tests__/ and App.test.js in packages/frontend/src/__tests__/."
-              - description: "Integration tests should exist (*.test.js files in packages/backend/__tests__/integration/)."
+                error_message: "Expected App.test.ts in packages/frontend/src/__tests__/ and a *.test.ts file in packages/backend/__tests__/."
+              - description: "TypeScript integration tests should exist in packages/backend/__tests__/integration/."
                 passed: ${{ steps.check_integration_tests.outcome == 'success' }}
-                error_message: "Integration test files not found. Expected intelligently named *.test.js files in packages/backend/__tests__/integration/."
-              - description: "E2E tests should exist (*.spec.js files in tests/e2e/)."
+                error_message: "No *.test.ts integration test files found in packages/backend/__tests__/integration/."
+              - description: "TypeScript E2E tests should exist in tests/e2e/."
                 passed: ${{ steps.check_e2e_tests.outcome == 'success' }}
-                error_message: "E2E test files not found. Expected intelligently named *.spec.js files in tests/e2e/."
+                error_message: "No *.spec.ts E2E test files found in tests/e2e/."
               - description: "Unit/Integration test suite should pass (npm test)."
                 passed: ${{ steps.run_tests.outcome == 'success' }}
                 error_message: "Test suite failed. Review failing tests and guidelines."
