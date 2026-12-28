@@ -23,6 +23,7 @@ The project follows a monorepo architecture with the following structure:
 - Node.js
 - Express.js
 - TypeScript
+- SQLite for persistent task storage
 
 ### Testing
 - **Unit Tests**: Test individual functions and React components in isolation using Jest
@@ -61,10 +62,18 @@ The project follows a monorepo architecture with the following structure:
 The project uses npm workspaces to manage the monorepo structure. You can:
 
 - Run `npm run start` from the root to start both frontend and backend in development mode
+- Run `npm run build` to build both applications
 - Run `npm test` from the root to run unit and integration tests for all packages
+- Run `npm run test:integration` to run backend API integration tests
 - Run `npm run test:e2e` to run Playwright end-to-end (UI) tests
 - Run `npm run test:all` to run all tests (unit, integration, and E2E)
 - Work on individual packages by navigating to their directories and using their specific scripts
+
+### Configuration
+
+- The backend uses port `3030` by default and supports the `PORT` environment variable.
+- The frontend uses port `3000` by default and supports the `PORT` environment variable.
+- The backend stores tasks in `packages/backend/data/todos.sqlite` by default. Set `TODO_DB_PATH` to use a different SQLite file.
 
 ## Deployment
 

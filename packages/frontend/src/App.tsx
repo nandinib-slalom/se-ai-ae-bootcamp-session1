@@ -1,84 +1,102 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import './App.css';
-
-interface Item {
-  id: number;
-  name: string;
-  created_at: string;
-}
+import {
+  createTask,
+  deleteTask,
+  getTasks,
+  updateTask,
+} from './api/tasks';
+import TaskFilters from './components/TaskFilters';
+import TaskForm from './components/TaskForm';
+import TaskItem from './components/TaskItem';
+import type { Task, TaskFilters as TaskFiltersState, TaskInput } from './types';
 
 function App() {
-  const [data, setData] = useState<Item[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [newItem, setNewItem] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [filters, setFilters] = useState<TaskFiltersState>({
+    status: 'all',
+    priority: 'all',
+    sort: 'dueDate',
+  });
 
   useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async (): Promise<void> => {
-    try {
+    let active = true;
+    const loadTasks = async (): Promise<void> => {
       setLoading(true);
-      const response = await fetch('/api/items');
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
-      const result: Item[] = await response.json();
-      setData(result);
       setError(null);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      setError('Failed to fetch data: ' + message);
-      console.error('Error fetching data:', err);
-    } finally {
-      setLoading(false);
+      try {
+        const result = await getTasks(filters);
+        if (active) {
+          setTasks(result);
+        }
+      } catch (loadError: unknown) {
+        const message =
+          loadError instanceof Error ? loadError.message : String(loadError);
+        if (active) {
+          setError(`Failed to load tasks: ${message}`);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadTasks();
+    return () => {
+      active = false;
+    };
+  }, [filters]);
+
+  const refreshTasks = async (): Promise<void> => {
+    setTasks(await getTasks(filters));
+  };
+
+  const handleCreate = async (input: TaskInput): Promise<void> => {
+    setError(null);
+    setNotice(null);
+    try {
+      await createTask(input);
+      await refreshTasks();
+      setNotice('Task added.');
+    } catch (createError: unknown) {
+      const message =
+        createError instanceof Error ? createError.message : String(createError);
+      setError(`Could not add task: ${message}`);
     }
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
-    e.preventDefault();
-    if (!newItem.trim()) return;
-
+  const handleUpdate = async (
+    taskId: number,
+    updates: Partial<Pick<Task, 'title' | 'completed' | 'dueDate' | 'priority'>>
+  ): Promise<void> => {
+    setError(null);
+    setNotice(null);
     try {
-      const response = await fetch('/api/items', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ name: newItem }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to add item');
-      }
-
-      const result: Item = await response.json();
-      setData((currentData) => [...currentData, result]);
-      setNewItem('');
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      setError('Error adding item: ' + message);
-      console.error('Error adding item:', err);
+      await updateTask(taskId, updates);
+      await refreshTasks();
+      setNotice('Task updated.');
+    } catch (updateError: unknown) {
+      const message =
+        updateError instanceof Error ? updateError.message : String(updateError);
+      setError(`Could not update task: ${message}`);
     }
   };
 
-  const handleDelete = async (itemId: number): Promise<void> => {
+  const handleDelete = async (taskId: number): Promise<void> => {
+    setError(null);
+    setNotice(null);
     try {
-      const response = await fetch(`/api/items/${itemId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete item');
-      }
-
-      setData((currentData) => currentData.filter((item) => item.id !== itemId));
-      setError(null);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      setError('Error deleting item: ' + message);
-      console.error('Error deleting item:', err);
+      await deleteTask(taskId);
+      await refreshTasks();
+      setNotice('Task deleted.');
+    } catch (deleteError: unknown) {
+      const message =
+        deleteError instanceof Error ? deleteError.message : String(deleteError);
+      setError(`Could not delete task: ${message}`);
     }
   };
 
@@ -90,42 +108,52 @@ function App() {
       </header>
 
       <main>
-        <section className="add-item-section">
-          <h2>Add New Item</h2>
-          <form onSubmit={handleSubmit}>
-            <input
-              type="text"
-              value={newItem}
-              onChange={(e) => setNewItem(e.target.value)}
-              placeholder="Enter item name"
-            />
-            <button type="submit">Add Item</button>
-          </form>
+        <section aria-labelledby="add-task-heading" className="add-task-section">
+          <h2 id="add-task-heading">Add a task</h2>
+          <TaskForm
+            formId="new-task"
+            onSubmit={handleCreate}
+            submitLabel="Add task"
+          />
         </section>
 
-        <section className="items-section">
-          <h2>Items from Database</h2>
-          {loading && <p>Loading data...</p>}
-          {error && <p className="error">{error}</p>}
-          {!loading && !error && (
-            <ul>
-              {data.length > 0 ? (
-                data.map((item) => (
-                  <li key={item.id}>
-                    <span>{item.name}</span>
-                    <button 
-                      onClick={() => handleDelete(item.id)}
-                      className="delete-btn"
-                      type="button"
-                    >
-                      Delete
-                    </button>
-                  </li>
-                ))
-              ) : (
-                <p>No items found. Add some!</p>
-              )}
+        <section aria-labelledby="tasks-heading" className="tasks-section">
+          <div className="tasks-heading">
+            <div>
+              <h2 id="tasks-heading">Your tasks</h2>
+              <p>Plan, prioritize, and keep moving.</p>
+            </div>
+            <TaskFilters filters={filters} onChange={setFilters} />
+          </div>
+          {notice && (
+            <p className="status-message" role="status">
+              {notice}
+            </p>
+          )}
+          {error && (
+            <p className="error-message" role="alert">
+              {error}
+            </p>
+          )}
+          {loading ? (
+            <p aria-live="polite" className="loading-message">
+              Loading tasks...
+            </p>
+          ) : tasks.length > 0 ? (
+            <ul aria-label="Task list" className="task-list">
+              {tasks.map((task) => (
+                <TaskItem
+                  key={task.id}
+                  onDelete={handleDelete}
+                  onUpdate={handleUpdate}
+                  task={task}
+                />
+              ))}
             </ul>
+          ) : (
+            <p className="empty-message">
+              No tasks match these filters. Add a task or change your filters.
+            </p>
           )}
         </section>
       </main>
