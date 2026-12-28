@@ -17,6 +17,7 @@
     "test:all": "npm run test:frontend && npm run test:backend && npm run test:integration && npm run test:e2e",
     "test:frontend": "npm run test --workspace=frontend",
     "test:backend": "npm run test --workspace=backend",
+    "build": "npm run build --workspace=backend && npm run build --workspace=frontend",
     "install:all": "npm install && npm run install:frontend && npm run install:backend",
     "install:frontend": "cd packages/frontend && npm install",
     "install:backend": "cd packages/backend && npm install"
@@ -24,6 +25,7 @@
   "devDependencies": {
     "concurrently": "^8.2.2",
     "@playwright/test": "^1.40.0",
-    "wait-on": "^7.2.0"
+    "wait-on": "^7.2.0",
+    "typescript": "^4.9.5"
   }
 }

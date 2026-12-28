@@ -1,5 +1,11 @@
-const request = require('supertest');
-const { app, db } = require('../src/app');
+import request from 'supertest';
+import { app, db } from '../src/app';
+
+interface Item {
+  id: number;
+  name: string;
+  created_at: string;
+}
 
 // Close the database connection after all tests
 afterAll(() => {
@@ -9,7 +15,7 @@ afterAll(() => {
 });
 
 // Test helpers
-const createItem = async (name = 'Temp Item to Delete') => {
+const createItem = async (name = 'Temp Item to Delete'): Promise<Item> => {
   const response = await request(app)
     .post('/api/items')
     .send({ name })
@@ -17,7 +23,7 @@ const createItem = async (name = 'Temp Item to Delete') => {
 
   expect(response.status).toBe(201);
   expect(response.body).toHaveProperty('id');
-  return response.body;
+  return response.body as Item;
 };
 
 describe('API Endpoints', () => {

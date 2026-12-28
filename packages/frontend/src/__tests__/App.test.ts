@@ -48,15 +48,15 @@ afterAll(() => server.close());
 describe('App Component', () => {
   test('renders the header', async () => {
     await act(async () => {
-      render(<App />);
+      render(React.createElement(App));
     });
-    expect(screen.getByText('React Frontend with Node Backend')).toBeInTheDocument();
-    expect(screen.getByText('Connected to in-memory database')).toBeInTheDocument();
+    expect(screen.getByText('To Do App')).toBeInTheDocument();
+    expect(screen.getByText('Keep track of your tasks')).toBeInTheDocument();
   });
 
   test('loads and displays items', async () => {
     await act(async () => {
-      render(<App />);
+      render(React.createElement(App));
     });
     
     // Initially shows loading state
@@ -73,7 +73,7 @@ describe('App Component', () => {
     const user = userEvent.setup();
     
     await act(async () => {
-      render(<App />);
+      render(React.createElement(App));
     });
     
     // Wait for items to load
@@ -107,7 +107,7 @@ describe('App Component', () => {
     );
     
     await act(async () => {
-      render(<App />);
+      render(React.createElement(App));
     });
     
     // Wait for error message
@@ -125,7 +125,7 @@ describe('App Component', () => {
     );
     
     await act(async () => {
-      render(<App />);
+      render(React.createElement(App));
     });
     
     // Wait for empty state message
