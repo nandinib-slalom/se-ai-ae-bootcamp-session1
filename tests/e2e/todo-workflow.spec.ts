@@ -17,6 +17,20 @@ test('creates a task with a due date and priority', async ({ page }) => {
   await expect(row.getByTestId('task-due-date')).not.toHaveText('No due date');
 });
 
+test('does not carry a due date into the next task', async ({ page }) => {
+  const todo = new TodoPage(page);
+  const datedTitle = `Dated ${randomUUID()}`;
+  const undatedTitle = `Undated ${randomUUID()}`;
+
+  await todo.goto();
+  await todo.addTask(datedTitle, { dueDate: '2027-02-01' });
+  await todo.addTask(undatedTitle);
+
+  await expect(
+    todo.taskRow(undatedTitle).getByTestId('task-due-date')
+  ).toHaveText('No due date');
+});
+
 test('edits a task title, due date, and priority', async ({ page }) => {
   const todo = new TodoPage(page);
   const title = `Edit ${randomUUID()}`;
@@ -65,6 +79,8 @@ test('filters tasks and sorts due dates with undated tasks last', async ({
   await todo.sortBy('dueDate');
 
   const titles = await todo.taskTitles();
+  expect(titles).toContain(early);
+  expect(titles).toContain(undated);
   expect(titles.indexOf(early)).toBeLessThan(titles.indexOf(undated));
   expect(titles).not.toContain(late);
 

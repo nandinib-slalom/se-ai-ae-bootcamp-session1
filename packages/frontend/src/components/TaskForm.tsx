@@ -10,7 +10,7 @@ interface TaskFormProps {
   formId: string;
   initialTask?: Pick<Task, 'title' | 'dueDate' | 'priority'>;
   submitLabel: string;
-  onSubmit: (input: TaskInput) => Promise<void>;
+  onSubmit: (input: TaskInput) => Promise<boolean>;
   onCancel?: () => void;
 }
 
@@ -36,11 +36,16 @@ function TaskForm({
     }
 
     setValidationError(null);
-    await onSubmit({
+    const submitted = await onSubmit({
       title: title.trim(),
       dueDate: dueDate || null,
       priority,
     });
+    if (submitted && !initialTask) {
+      setTitle('');
+      setDueDate('');
+      setPriority('medium');
+    }
   };
 
   return (

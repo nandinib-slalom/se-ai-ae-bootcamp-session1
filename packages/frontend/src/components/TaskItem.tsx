@@ -7,16 +7,19 @@ interface TaskItemProps {
   onUpdate: (
     taskId: number,
     updates: Partial<Pick<Task, 'title' | 'completed' | 'dueDate' | 'priority'>>
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onDelete: (taskId: number) => Promise<void>;
 }
 
 function TaskItem({ task, onUpdate, onDelete }: TaskItemProps) {
   const [editing, setEditing] = useState(false);
 
-  const handleSave = async (input: TaskInput): Promise<void> => {
-    await onUpdate(task.id, input);
-    setEditing(false);
+  const handleSave = async (input: TaskInput): Promise<boolean> => {
+    const updated = await onUpdate(task.id, input);
+    if (updated) {
+      setEditing(false);
+    }
+    return updated;
   };
 
   const formattedDueDate = task.dueDate

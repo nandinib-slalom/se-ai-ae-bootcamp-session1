@@ -55,34 +55,38 @@ function App() {
     setTasks(await getTasks(filters));
   };
 
-  const handleCreate = async (input: TaskInput): Promise<void> => {
+  const handleCreate = async (input: TaskInput): Promise<boolean> => {
     setError(null);
     setNotice(null);
     try {
       await createTask(input);
       await refreshTasks();
       setNotice('Task added.');
+      return true;
     } catch (createError: unknown) {
       const message =
         createError instanceof Error ? createError.message : String(createError);
       setError(`Could not add task: ${message}`);
+      return false;
     }
   };
 
   const handleUpdate = async (
     taskId: number,
     updates: Partial<Pick<Task, 'title' | 'completed' | 'dueDate' | 'priority'>>
-  ): Promise<void> => {
+  ): Promise<boolean> => {
     setError(null);
     setNotice(null);
     try {
       await updateTask(taskId, updates);
       await refreshTasks();
       setNotice('Task updated.');
+      return true;
     } catch (updateError: unknown) {
       const message =
         updateError instanceof Error ? updateError.message : String(updateError);
       setError(`Could not update task: ${message}`);
+      return false;
     }
   };
 
